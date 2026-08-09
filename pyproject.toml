@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taad-ecg"
+version = "0.1.0"
+description = "Inference and research demo for ECG-based acute type A aortic dissection screening"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+authors = [
+  {name = "Yuanyuan Tian"},
+]
+dependencies = [
+  "gradio>=5.0,<7",
+  "huggingface-hub>=0.25,<2",
+  "matplotlib>=3.8,<4",
+  "numpy>=1.26,<3",
+  "pdfminer.six>=20231228",
+  "PyMuPDF>=1.24,<2",
+  "torch>=2.2,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8,<10",
+  "ruff>=0.8,<1",
+  "transformers>=4.45,<6",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+markers = [
+  "integration: tests requiring a private local ECG fixture",
+]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"app.py" = ["E402"]
+"scripts/predict_pdf.py" = ["E402"]

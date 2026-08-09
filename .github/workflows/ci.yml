@@ -1,0 +1,28 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install -e '.[dev]'
+      - name: Check sensitive artifacts
+        run: |
+          ! find . -type f \( -name '*.pdf' -o -name '*.db' -o -name '*.csv' -o -name '*.xlsx' -o -name '*.pt' -o -name '*.pth' \) -print | grep .
+      - name: Test
+        run: pytest -m 'not integration'
+      - name: Lint
+        run: ruff check .
+

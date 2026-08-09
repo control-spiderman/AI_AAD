@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the accompanying manuscript."
+title: "TAAD-ECG: an AI-enabled electrocardiographic warning signal for acute type A aortic dissection"
+type: software
+version: 0.1.0
+date-released: 2026-08-10
+authors:
+  - family-names: Tian
+    given-names: Yuanyuan
+repository-code: "https://github.com/control-spiderman/TAAD-ECG"
+url: "https://huggingface.co/spaces/tyy-sjtu/TAAD-ECG-Demo"
+license: Apache-2.0
+

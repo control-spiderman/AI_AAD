@@ -1,0 +1,8 @@
+gradio>=5.0,<7
+huggingface-hub>=0.25,<2
+matplotlib>=3.8,<4
+numpy>=1.26,<3
+pdfminer.six>=20231228
+PyMuPDF>=1.24,<2
+torch>=2.2,<3
+
