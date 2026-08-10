@@ -28,7 +28,7 @@ The included PDF parser has been validated for the vector **4 x 3 plus lead-II r
 
 TAAD-ECG is not a medical device and is not intended to diagnose, exclude, monitor, or determine treatment for aortic dissection. The raw output is not a calibrated disease probability. A low model-score tier must not be used to withhold aortic imaging or other clinically indicated care.
 
-Do not upload identifiable clinical records to the public demo. The application processes each upload in a temporary file, deletes that file after inference, and does not include an application database. Users remain responsible for de-identification and for the data-handling terms of the hosting service.
+Do not upload identifiable clinical records to the public demo. The application deletes the uploaded PDF cache file immediately after inference, does not include an application database, and configures generated cache artifacts for removal after 60 seconds. Users remain responsible for de-identification and for the data-handling terms of the hosting service.
 
 ## Model Output
 
