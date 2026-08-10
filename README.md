@@ -16,7 +16,7 @@ TAAD-ECG is the research implementation accompanying **"An AI-enabled electrocar
 
 - **Interactive demo:** [Hugging Face Space](https://huggingface.co/spaces/tyy-sjtu/TAAD-ECG-Demo)
 - **Model weights:** [Hugging Face Model Hub](https://huggingface.co/tyy-sjtu/TAAD-ECG)
-- **Source code:** [GitHub](https://github.com/control-spiderman/TAAD-ECG)
+- **Source code:** [GitHub](https://github.com/control-spiderman/AI_AAD)
 
 ## Scope
 
@@ -47,8 +47,8 @@ These labels describe model-score strata, not diagnoses or individual probabilit
 Python 3.10 or later is required.
 
 ```bash
-git clone https://github.com/control-spiderman/TAAD-ECG.git
-cd TAAD-ECG
+git clone https://github.com/control-spiderman/AI_AAD.git
+cd AI_AAD
 python -m venv .venv
 source .venv/bin/activate
 pip install -e .
