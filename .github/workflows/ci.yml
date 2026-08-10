@@ -11,8 +11,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -22,7 +22,6 @@ jobs:
         run: |
           ! find . -type f \( -name '*.pdf' -o -name '*.db' -o -name '*.csv' -o -name '*.xlsx' -o -name '*.pt' -o -name '*.pth' \) -print | grep .
       - name: Test
-        run: pytest -m 'not integration'
+        run: python -m pytest -m 'not integration'
       - name: Lint
         run: ruff check .
-
