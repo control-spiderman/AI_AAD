@@ -28,7 +28,7 @@ The full and compact GPU score was `0.250283449888`. CPU execution produced `0.2
 
 ## Automated checks
 
-- Unit and privacy tests: 12 passed.
+- Unit and privacy tests: 13 passed.
 - Private PDF integration test: passed.
 - Ruff static checks: passed.
 - Python bytecode compilation: passed.
@@ -40,4 +40,3 @@ The full and compact GPU score was `0.250283449888`. CPU execution produced `0.2
 ```text
 0d43f3b4815c06e353f60dd5c49bc10d225060e55bcbd830ec6cd1e460f90318
 ```
-

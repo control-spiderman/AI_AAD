@@ -32,10 +32,10 @@ def _get_predictor() -> TAADPredictor:
     return _PREDICTOR
 
 
-def _resolve_demographics(metadata: dict, age_override, sex_override):
-    age = float(age_override) if age_override is not None else metadata.get("age")
+def _resolve_demographics(metadata: dict, age_override, use_age_override, sex_override):
+    age = float(age_override) if use_age_override else metadata.get("age")
     if age is None:
-        raise gr.Error("Age was not found in the PDF. Enter an age override.")
+        raise gr.Error("Age was not found in the PDF. Enable the manual age override.")
 
     if sex_override == "Male":
         sex = "Male"
@@ -68,28 +68,51 @@ def _risk_html(score: float, tier: dict) -> str:
     """
 
 
-def analyze_pdf(file_bytes, age_override, sex_override, deidentified):
+def _validated_upload_path(file_path) -> Path:
+    if not file_path:
+        raise gr.Error("Select a vector ECG PDF.")
+    path = Path(str(file_path)).expanduser().resolve(strict=True)
+    temporary_root = Path(tempfile.gettempdir()).resolve()
+    try:
+        path.relative_to(temporary_root)
+    except ValueError as error:
+        raise gr.Error("The upload was not placed in the server temporary directory.") from error
+    if not any(part.startswith("gradio") for part in path.parts):
+        raise gr.Error("The upload path is outside the Gradio cache.")
+    if path.suffix.lower() != ".pdf":
+        raise gr.Error("The uploaded file must use the .pdf extension.")
+    return path
+
+
+def analyze_pdf(
+    file_path,
+    age_override,
+    use_age_override,
+    sex_override,
+    deidentified,
+):
     if not deidentified:
         raise gr.Error("Confirm that the PDF is de-identified before analysis.")
-    if not file_bytes:
-        raise gr.Error("Select a vector ECG PDF.")
-    if len(file_bytes) > MAX_UPLOAD_BYTES:
-        raise gr.Error("The PDF exceeds the 20 MB upload limit.")
-    if b"%PDF-" not in file_bytes[:1024]:
-        raise gr.Error("The uploaded file is not a valid PDF.")
-
-    temporary_path = None
+    uploaded_path = _validated_upload_path(file_path)
     try:
-        with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as handle:
-            handle.write(file_bytes)
-            temporary_path = Path(handle.name)
+        if uploaded_path.stat().st_size > MAX_UPLOAD_BYTES:
+            raise gr.Error("The PDF exceeds the 20 MB upload limit.")
+        with uploaded_path.open("rb") as handle:
+            header = handle.read(1024)
+        if b"%PDF-" not in header:
+            raise gr.Error("The uploaded file is not a valid PDF.")
 
-        parsed = process_ecg_pdf(str(temporary_path))
+        parsed = process_ecg_pdf(str(uploaded_path))
         if not parsed["success"]:
             raise gr.Error(parsed["error_msg"])
 
         metadata = dict(parsed["metadata"])
-        age, sex = _resolve_demographics(metadata, age_override, sex_override)
+        age, sex = _resolve_demographics(
+            metadata,
+            age_override,
+            use_age_override,
+            sex_override,
+        )
         metadata["age"] = age
         metadata["gender"] = "男" if sex == "Male" else "女"
 
@@ -116,15 +139,15 @@ def analyze_pdf(file_bytes, age_override, sex_override, deidentified):
             metadata,
         )
         return (
+            None,
             _risk_html(prediction["score"], prediction["tier"]),
             public_metadata,
             waveform,
             attention,
-            "Analysis complete. The temporary inference file has been deleted.",
+            "Analysis complete. The uploaded cache file has been deleted.",
         )
     finally:
-        if temporary_path is not None:
-            temporary_path.unlink(missing_ok=True)
+        uploaded_path.unlink(missing_ok=True)
 
 
 CSS = """
@@ -149,7 +172,7 @@ def build_demo() -> gr.Blocks:
     with gr.Blocks(
         title="TAAD-ECG Research Demo",
         analytics_enabled=False,
-        delete_cache=(600, 600),
+        delete_cache=(60, 60),
     ) as demo:
         gr.HTML(
             "<header class='app-header'><h1>TAAD-ECG Research Demo</h1>"
@@ -164,15 +187,21 @@ def build_demo() -> gr.Blocks:
                 pdf_file = gr.File(
                     label="De-identified vector ECG PDF",
                     file_types=[".pdf"],
-                    type="binary",
+                    type="filepath",
                 )
                 with gr.Row():
-                    age_override = gr.Number(
-                        label="Age override",
-                        minimum=0,
-                        maximum=120,
-                        precision=0,
-                    )
+                    with gr.Column():
+                        use_age_override = gr.Checkbox(
+                            label="Override age from PDF",
+                            value=False,
+                        )
+                        age_override = gr.Number(
+                            label="Manual age",
+                            value=50,
+                            minimum=0,
+                            maximum=120,
+                            precision=0,
+                        )
                     sex_override = gr.Radio(
                         ["Auto", "Female", "Male"],
                         value="Auto",
@@ -203,8 +232,21 @@ def build_demo() -> gr.Blocks:
 
         analyze.click(
             fn=analyze_pdf,
-            inputs=[pdf_file, age_override, sex_override, deidentified],
-            outputs=[result, metadata, waveform_plot, attention_plot, status],
+            inputs=[
+                pdf_file,
+                age_override,
+                use_age_override,
+                sex_override,
+                deidentified,
+            ],
+            outputs=[
+                pdf_file,
+                result,
+                metadata,
+                waveform_plot,
+                attention_plot,
+                status,
+            ],
             api_name="predict",
         )
     return demo
