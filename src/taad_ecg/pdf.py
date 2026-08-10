@@ -132,8 +132,7 @@ def _extract_curve_data(pdf_path):
 
         return curves_clean, notation, text
 
-    except Exception as e:
-        print(f"Error extracting curves from {pdf_path}: {e}")
+    except Exception:
         return [], [], []
 
 
@@ -398,8 +397,8 @@ def process_ecg_pdf(pdf_path: str) -> dict:
         result["success"] = True
         return result
 
-    except Exception as e:
-        result["error_msg"] = f"PDF processing failed: {str(e)}"
+    except Exception as error:
+        result["error_msg"] = f"PDF processing failed ({type(error).__name__})."
         return result
 
 

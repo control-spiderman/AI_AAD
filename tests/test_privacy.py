@@ -41,4 +41,6 @@ def test_public_app_has_no_database_or_demo_predictor():
     assert "DemoPredictor" not in source
     assert "patient_name" not in source
     assert "patient_id" not in source
-
+    assert "print(" not in (root / "src" / "taad_ecg" / "pdf.py").read_text(
+        encoding="utf-8"
+    )
