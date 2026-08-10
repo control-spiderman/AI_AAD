@@ -1,56 +1,8 @@
----
-title: TAAD-ECG Research Demo
-emoji: "\U0001F493"
-colorFrom: red
-colorTo: gray
-sdk: gradio
-sdk_version: 6.12.0
-python_version: "3.10"
-app_file: app.py
-pinned: false
-license: apache-2.0
-short_description: Research-only TAAD warning from a supported vector ECG PDF.
-models:
-  - tyy-sjtu/TAAD-ECG
-tags:
-  - ecg
-  - aortic-dissection
-  - medical-ai
-preload_from_hub:
-  - tyy-sjtu/TAAD-ECG taad_ecg_inference.pt d8730156020ef53be51e5e1dceaa692ad60bc2ec
----
-
 # TAAD-ECG
 
-TAAD-ECG is the research implementation accompanying **"An AI-enabled electrocardiographic warning signal for acute type A aortic dissection at chest-pain triage."** It reconstructs a 12-lead waveform from a supported vector ECG PDF and returns the model's raw score, a prespecified three-tier score stratum, and a last-layer cross-attention map.
+This repository contains the inference code and model release accompanying the manuscript **"An AI-enabled electrocardiographic warning signal for acute type A aortic dissection at chest-pain triage."** The implementation reconstructs a 12-lead waveform from a supported vector ECG PDF and returns the raw model score, a prespecified score tier, and the final cross-attention map.
 
-- **Interactive demo:** [Hugging Face Space](https://huggingface.co/spaces/tyy-sjtu/TAAD-ECG-Demo)
-- **Model weights:** [Hugging Face Model Hub](https://huggingface.co/tyy-sjtu/TAAD-ECG)
-- **Source code:** [GitHub](https://github.com/control-spiderman/AI_AAD)
-
-## Scope
-
-This repository is an inference-only, stateless public release. It does not contain clinical datasets, patient records, training exports, hospital-specific databases, retrospective review screens, or simulated prediction fallbacks.
-
-The included PDF parser has been validated for the vector **4 x 3 plus lead-II rhythm-strip** layout used in the study. It is not a universal ECG PDF or scanned-image parser. Age and sex are extracted where available and can be supplied manually when absent.
-
-## Research Use Only
-
-TAAD-ECG is not a medical device and is not intended to diagnose, exclude, monitor, or determine treatment for aortic dissection. The raw output is not a calibrated disease probability. A low model-score tier must not be used to withhold aortic imaging or other clinically indicated care.
-
-Do not upload identifiable clinical records to the public demo. The application deletes the uploaded PDF cache file immediately after inference, does not include an application database, and configures generated cache artifacts for removal after 60 seconds. Users remain responsible for de-identification and for the data-handling terms of the hosting service.
-
-## Model Output
-
-The public release uses the validation-derived thresholds reported in the manuscript:
-
-| Raw model score | Output tier |
-| --- | --- |
-| `< 0.0462` | Low model-score tier |
-| `0.0462 to < 0.4275` | Intermediate model-score tier |
-| `>= 0.4275` | High model-score tier |
-
-These labels describe model-score strata, not diagnoses or individual probabilities.
+An [online demonstration](https://huggingface.co/spaces/tyy-sjtu/TAAD-ECG-Demo) and the [model weights](https://huggingface.co/tyy-sjtu/TAAD-ECG) are available on Hugging Face.
 
 ## Installation
 
@@ -64,64 +16,74 @@ source .venv/bin/activate
 pip install -e .
 ```
 
-The first prediction downloads `taad_ecg_inference.pt` from the model repository. To use a local bundle instead:
+The model bundle is downloaded from Hugging Face when it is first used. A local bundle can be specified with:
 
 ```bash
 export TAAD_ECG_BUNDLE=/absolute/path/to/taad_ecg_inference.pt
 ```
 
-## Command-Line Inference
+## Inference
 
-Use only a de-identified, supported vector PDF:
+Run inference on a de-identified ECG PDF:
 
 ```bash
 python scripts/predict_pdf.py deidentified_ecg.pdf
 ```
 
-If demographic fields cannot be extracted:
+If age or sex cannot be read from the PDF, provide them explicitly:
 
 ```bash
 python scripts/predict_pdf.py deidentified_ecg.pdf --age 62 --sex female
 ```
 
-## Local Demo
+To run the web interface locally:
 
 ```bash
 python app.py
 ```
 
-Open `http://127.0.0.1:7860`.
+The interface is then available at `http://127.0.0.1:7860`.
 
-## Compact Inference Bundle
+## Input and output
 
-The trained text query is fixed. The release therefore stores its final 512-dimensional query representation and omits the approximately 1.2 GB text encoder from runtime. The exported bundle contains the ECG backbone, the text-query network, the fixed query representation, release metadata, and threshold metadata. `scripts/export_inference_bundle.py` recreates this bundle from the trusted research checkpoint and local text model.
+The PDF parser supports the vector 4 x 3 layout with a lead-II rhythm strip used in the study. Scanned PDFs and other layouts are not supported. The extracted model input has 12 leads and 1,000 samples at 100 Hz. Age and sex are also required by the model.
 
-## Testing
+The scalar output is not a calibrated disease probability. The score tiers fixed on the development-centre validation set are:
+
+- Low: score below `0.0462`.
+- Intermediate: score from `0.0462` to below `0.4275`.
+- High: score at or above `0.4275`.
+
+The displayed attention map is averaged from the final text-query decoder layer. It is descriptive and should not be interpreted as a causal explanation.
+
+## Model bundle
+
+The trained text query is fixed for inference. The public bundle therefore stores its final 512-dimensional representation and omits the runtime text encoder. It contains the ECG backbone, text-query network, fixed query representation, and release metadata. The export procedure is provided in `scripts/export_inference_bundle.py`.
+
+## Tests
 
 ```bash
-pytest
+python -m pytest -m "not integration"
 ```
 
-An optional parser integration test can be run against a private de-identified fixture without adding it to the repository:
+The parser integration test accepts a private, de-identified fixture without adding it to the repository:
 
 ```bash
-TAAD_ECG_TEST_PDF=/absolute/path/to/test.pdf pytest -m integration
+TAAD_ECG_TEST_PDF=/absolute/path/to/test.pdf python -m pytest -m integration
 ```
 
-The compact model parity and release checks are recorded in [docs/RELEASE_VALIDATION.md](docs/RELEASE_VALIDATION.md).
+Model parity and release checks are recorded in [docs/RELEASE_VALIDATION.md](docs/RELEASE_VALIDATION.md).
 
-## Reproducibility Notes
+## Use and limitations
 
-- Input tensor shape: `(12, 1000)` at 100 Hz.
-- Short leads are aligned to samples `0:250`; the lead-II rhythm strip spans `0:1000`.
-- Demographic input is `[age_in_years, male_indicator]`, where female is `0` and male is `1`.
-- The displayed attention map is the final TQN decoder layer's averaged cross-attention. It is descriptive and not a causal explanation.
-- The runtime has no synthetic or random prediction mode. Missing or invalid weights produce an explicit error.
+This release is intended for research and external validation. It is not a medical device and must not be used to diagnose or exclude aortic dissection or to determine imaging or treatment. Performance may differ across ECG systems, PDF layouts, populations, and clinical settings.
 
-## License
-
-Source code is released under the [Apache License 2.0](LICENSE). Model weights are distributed separately under the terms stated in the [model repository](https://huggingface.co/tyy-sjtu/TAAD-ECG).
+No clinical data or patient records are included in this repository. Do not upload identifiable records to the public demonstration. The hosted application does not maintain a database and deletes its uploaded PDF cache file after each inference request.
 
 ## Citation
 
-The manuscript is under submission. Use the metadata in [CITATION.cff](CITATION.cff); bibliographic details will be updated after publication.
+The manuscript is under submission. Citation metadata are provided in [CITATION.cff](CITATION.cff) and will be updated after publication.
+
+## License
+
+The source code is released under the [Apache License 2.0](LICENSE). Model weights are distributed separately under the terms stated in the [model repository](https://huggingface.co/tyy-sjtu/TAAD-ECG).
