@@ -11,6 +11,21 @@ from pathlib import Path
 
 import gradio as gr
 
+try:
+    import spaces
+except ImportError:
+    class _LocalSpaces:
+        @staticmethod
+        def GPU(*, duration=None):
+            del duration
+
+            def decorator(function):
+                return function
+
+            return decorator
+
+    spaces = _LocalSpaces()
+
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
@@ -30,6 +45,11 @@ def _get_predictor() -> TAADPredictor:
             if _PREDICTOR is None:
                 _PREDICTOR = TAADPredictor()
     return _PREDICTOR
+
+
+@spaces.GPU(duration=60)
+def _run_model_inference(signal, age: float, male: bool):
+    return _get_predictor().predict(signal, age=age, male=male)
 
 
 def _resolve_demographics(metadata: dict, age_override, use_age_override, sex_override):
@@ -116,7 +136,7 @@ def analyze_pdf(
         metadata["age"] = age
         metadata["gender"] = "男" if sex == "Male" else "女"
 
-        prediction = _get_predictor().predict(
+        prediction = _run_model_inference(
             parsed["signal"],
             age=age,
             male=sex == "Male",
