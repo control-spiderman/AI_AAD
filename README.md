@@ -5,9 +5,19 @@ colorFrom: red
 colorTo: gray
 sdk: gradio
 sdk_version: 6.12.0
+python_version: "3.10"
 app_file: app.py
 pinned: false
 license: apache-2.0
+short_description: Research-only TAAD warning from a supported vector ECG PDF.
+models:
+  - tyy-sjtu/TAAD-ECG
+tags:
+  - ecg
+  - aortic-dissection
+  - medical-ai
+preload_from_hub:
+  - tyy-sjtu/TAAD-ECG taad_ecg_inference.pt d8730156020ef53be51e5e1dceaa692ad60bc2ec
 ---
 
 # TAAD-ECG
